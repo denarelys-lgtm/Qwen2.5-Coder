@@ -1,0 +1,7 @@
+# Install a CUDA-compatible PyTorch build first: https://pytorch.org/get-started/locally/
+transformers==4.46.3
+datasets==3.1.0
+accelerate==1.1.1
+peft==0.13.2
+bitsandbytes==0.45.0
+safetensors>=0.4.5
