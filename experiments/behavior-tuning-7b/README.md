@@ -73,9 +73,21 @@ python merge_adapter.py \
 
 Then use a current llama.cpp checkout's supported HF-to-GGUF conversion and quantization scripts to create a new Q4_K_M GGUF. Keep the original GGUF as a rollback copy. Check the exact conversion script/options in the llama.cpp revision you use.
 
-## DPO preference data
+## Optional DPO preference stage
 
-`datasets/dpo.example.jsonl` demonstrates the `prompt`, `chosen`, `rejected` schema. It is a data template only. The repository's legacy `finetuning/dpo/train.py` currently contains apparent defects in its mmap dataset path and needs a separate compatibility pass against its pinned TRL version before using it. Do not launch that legacy DPO script blindly. First complete SFT, evaluate it, then add DPO with a tested TRL setup if the comparison shows it is needed.
+`datasets/dpo.example.jsonl` demonstrates the `prompt`, `chosen`, `rejected` schema. After SFT evaluation, you can run the separate TRL-based DPO script against a merged HF SFT model:
+
+```bash
+python train_dpo.py \
+  --model_name_or_path outputs/qwen25coder7b-merged \
+  --train_file datasets/dpo.example.jsonl \
+  --output_dir outputs/qwen25coder7b-dpo-lora \
+  --load_in_4bit \
+  --batch_size 1 \
+  --gradient_accumulation_steps 16
+```
+
+This produces a second LoRA adapter. It is intentionally separate from SFT so you can compare base, SFT, and SFT+DPO behavior independently. Do not run the legacy `finetuning/dpo/train.py` without a separate repair/compatibility review; its mmap path has apparent defects.
 
 ## Evaluation before using the adapter
 
