@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import glob
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,6 +35,7 @@ def parse_args():
     p.add_argument("--logging_steps", type=int, default=5)
     p.add_argument("--save_steps", type=int, default=100)
     p.add_argument("--load_in_4bit", action="store_true")
+    p.add_argument("--resume_from_checkpoint", default=None)
     p.add_argument("--no_gradient_checkpointing", action="store_true")
     return p.parse_args()
 
@@ -132,7 +134,12 @@ def main():
         train_dataset=dataset,
         data_collator=collator,
     )
-    trainer.train()
+    resume = args.resume_from_checkpoint
+    if resume == "latest":
+        checkpoints = glob.glob(os.path.join(args.output_dir, "checkpoint-*"))
+        resume = max(checkpoints, key=os.path.getmtime) if checkpoints else None
+        print(f"Resuming from checkpoint: {resume}" if resume else "No checkpoint found; starting a new run.")
+    trainer.train(resume_from_checkpoint=resume)
     trainer.save_model(args.output_dir)
     tokenizer.save_pretrained(args.output_dir)
     print(f"LoRA adapter saved to: {args.output_dir}")
